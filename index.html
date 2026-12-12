@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor Mac</title>
+<meta name="claude:search" content="App de barra de menus para Mac que mostra CPU, RAM, swap, disco e temperatura ao vivo e avisa antes do travamento. Uma varredura lista caches, temporários, downloads grandes e apps pesados, e limpa só o que a pessoa marcar. Visual de vidro translúcido no estilo Liquid Glass da Apple, com animações suaves; parecido com um monitor de atividade com limpador de disco.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "menu-bar", "notifications", "overlay"]}</script>
+<style>
+:root{
+  color-scheme:light dark;
+  --ink:light-dark(#000000,#ffffff);
+  --soft:light-dark(rgba(0,0,0,.55),rgba(255,255,255,.6));
+  --glass:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.45));
+  --glass-hi:light-dark(rgba(255,255,255,.78),rgba(40,40,40,.5));
+  --edge:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.22));
+  --edge-lo:light-dark(rgba(255,255,255,.25),rgba(255,255,255,.05));
+  --shade:light-dark(rgba(0,0,0,.12),rgba(0,0,0,.6));
+  --track:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.14));
+  --bg:light-dark(#ffffff,#000000);
+  --on-ink:light-dark(#ffffff,#000000);
+  --mist:light-dark(rgba(0,0,0,.07),rgba(255,255,255,.09));
+  --spring:cubic-bezier(.34,1.56,.64,1);--smooth:cubic-bezier(.22,1,.36,1);
+  --wall:var(--bg);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+/* Rola com trackpad/roda, sem barra visível. */
+*{scrollbar-width:none}
+::-webkit-scrollbar{display:none;width:0;height:0}
+body{margin:0;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;background:var(--wall) fixed}
+/* No app instalado a janela já tem o desfoque nativo do macOS por trás. */
+html.native body{background:transparent}
+/* Widget: painel sem moldura preso no topo, sem área de arrastar. */
+html.widget header{app-region:no-drag;-webkit-app-region:no-drag;padding-top:16px}
+html.widget main{padding-bottom:16px}
+.orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.orbs i{position:absolute;width:62vmax;height:62vmax;border-radius:50%;filter:blur(60px);opacity:1;animation:drift 26s var(--smooth) infinite alternate}
+.orbs i:nth-child(1){background:var(--mist);left:-28vmax;top:-30vmax}
+.orbs i:nth-child(2){background:var(--mist);right:-30vmax;top:10vmax;animation-delay:-9s}
+.orbs i:nth-child(3){background:var(--mist);left:5vmax;bottom:-40vmax;animation-delay:-17s}
+html.native .orbs i{opacity:.6}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.12)}}
+
+header{app-region:drag;-webkit-app-region:drag;padding:40px 18px 10px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h1{font:700 26px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:650 17px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 10px}
+main{padding:0 14px 26px;display:grid;gap:14px}
+.note{font-size:13px;color:var(--soft);margin:0}
+.note code{font:12px ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}
+
+/* Vidro: base translúcida + desfoque + borda especular + brilho interno. */
+.glass{position:relative;background:linear-gradient(160deg,var(--glass-hi),var(--glass) 55%);-webkit-backdrop-filter:blur(28px) saturate(185%);backdrop-filter:blur(28px) saturate(185%);border-radius:24px;box-shadow:0 1px 0 0 var(--edge) inset,0 -1px 0 0 var(--edge-lo) inset,0 10px 30px -8px var(--shade),0 2px 6px -2px var(--shade);isolation:isolate}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,var(--edge),transparent 40%,transparent 60%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.glass::after{content:"";position:absolute;inset:0 0 55% 0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent);opacity:.55;pointer-events:none;mix-blend-mode:soft-light}
+
+.big{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding:16px}
+.ring{width:118px;height:118px;overflow:visible}
+.ring circle{fill:none;stroke-width:13}
+.ring .track{stroke:var(--track)}
+.ring .val{stroke:var(--ink);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1.1s var(--smooth)}
+.ring.warn .val{animation:breathe 1.8s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.45}}
+.ring text{font:700 24px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;fill:var(--ink);text-anchor:middle;dominant-baseline:central;letter-spacing:-.02em}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:14px;margin:0}
+.kv dt{color:var(--soft)}.kv dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+
+.bars{display:grid;gap:12px;padding:16px}
+.bar{display:grid;grid-template-columns:5.6em minmax(0,1fr) 5.4em;gap:10px;align-items:center;font-size:14px}
+.bar span:first-child{color:var(--soft)}.bar span:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.meter{height:10px;border-radius:99px;background:var(--track);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08) inset}
+.meter i{display:block;height:100%;border-radius:inherit;background:var(--ink);width:0;transition:width 1s var(--smooth)}
+.meter.warn i{animation:breathe 1.8s ease-in-out infinite}
+
+.alert{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--on-ink);border-radius:99px;padding:6px 14px;font-weight:600;font-size:13px;box-shadow:0 6px 18px -8px var(--shade);animation:pop .5s var(--spring) both}
+.alert::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--on-ink);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35;transform:scale(.7)}}
+@keyframes pop{from{opacity:0;transform:scale(.85) translateY(-4px)}}
+
+button{font:600 15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;min-height:44px;padding:0 20px;border-radius:99px;border:0;cursor:pointer;color:var(--on-ink);background:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 8px 20px -10px var(--shade);transition:transform .45s var(--spring),box-shadow .3s,filter .2s,opacity .2s;-webkit-tap-highlight-color:transparent}
+button:hover:not(:disabled){transform:translateY(-1px) scale(1.02);opacity:.9}
+button:active:not(:disabled){transform:scale(.94);transition-duration:.12s}
+button.ghost{color:var(--ink);background:var(--glass-hi);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:0 1px 0 var(--edge) inset,0 4px 12px -6px var(--shade)}
+button.small{min-height:32px;padding:0 12px;font-size:13px}
+button:disabled{opacity:.45;cursor:default}
+button.busy{position:relative;overflow:hidden}
+button.busy::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,var(--soft) 50%,transparent 80%);opacity:.5;animation:shine 1.2s linear infinite}
+@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--soft);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.list{padding:4px 16px}
+details{border-bottom:1px solid var(--track);padding:6px 0;interpolate-size:allow-keywords}
+details:last-child{border-bottom:0}
+details::details-content{height:0;overflow:clip;transition:height .45s var(--smooth),content-visibility .45s allow-discrete}
+details[open]::details-content{height:auto}
+summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;min-height:40px;border-radius:12px;transition:background .25s}
+summary:hover{background:var(--track)}
+summary::-webkit-details-marker{display:none}
+summary b{flex:1;font-weight:600}summary em{font-style:normal;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+summary::after{content:"";width:8px;height:8px;margin-right:6px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(-45deg);transition:transform .45s var(--spring)}
+details[open] summary::after{transform:rotate(45deg)}
+label.item{display:flex;align-items:center;gap:10px;padding:6px 4px 6px 30px;font-size:14px;border-radius:10px;transition:background .2s}
+label.item:hover{background:var(--track)}
+label.item span{flex:1;overflow-wrap:anywhere}label.item small{color:var(--soft);font-variant-numeric:tabular-nums}
+label.item .tag{flex:none;color:var(--ink);font-size:11px;font-weight:600;border:1px solid var(--ink);border-radius:99px;padding:1px 7px}
+input[type=checkbox]{appearance:none;flex:none;width:22px;height:22px;margin:0;border-radius:50%;border:1.5px solid var(--soft);background:transparent;display:grid;place-items:center;cursor:pointer;transition:background .3s var(--smooth),border-color .3s,transform .4s var(--spring)}
+input[type=checkbox]::after{content:"";width:6px;height:11px;border:solid var(--on-ink);border-width:0 2.2px 2.2px 0;transform:rotate(45deg) translate(-1px,-1px) scale(0);transition:transform .4s var(--spring)}
+input[type=checkbox]:checked{background:var(--ink);border-color:var(--ink)}
+input[type=checkbox]:checked::after{transform:rotate(45deg) translate(-1px,-1px) scale(1)}
+input[type=checkbox]:indeterminate{background:var(--ink);border-color:var(--ink)}
+input[type=checkbox]:indeterminate::after{width:10px;height:0;border-width:0 0 2.2px 0;transform:none}
+input[type=checkbox]:active{transform:scale(.85)}
+
+.app{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--track);font-size:14px}
+.app:last-child{border-bottom:0}.app span{flex:1;overflow-wrap:anywhere;font-weight:500}.app small{color:var(--soft);font-variant-numeric:tabular-nums}
+.confirm{padding:16px;display:grid;gap:12px;box-shadow:0 0 0 1.5px var(--ink) inset,0 18px 40px -12px var(--shade)}
+.confirm ul{margin:0;padding-left:18px;max-height:160px;overflow:auto;font-size:13px}
+.confirm .danger{background:var(--ink);color:var(--on-ink)}
+
+/* Entradas: blocos sobem com mola; itens de lista em cascata. */
+.enter{animation:rise .7s var(--spring) both}
+.stagger>*{animation:rise .55s var(--spring) both;animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.sheet{animation:sheet .55s var(--spring) both}
+@keyframes sheet{from{opacity:0;transform:translateY(24px) scale(.96)}}
+.flash{animation:flash .9s var(--smooth)}
+@keyframes flash{30%{opacity:.5}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+<header><h1>Monitor Mac</h1><span class="note" id="updated"></span></header>
+<main>
+  <section id="gate" class="glass big enter" style="display:block" hidden>
+    <p id="gate-text" style="margin:0 0 12px"></p>
+    <div class="row"><button id="gate-btn" type="button" hidden></button></div>
+  </section>
+
+  <section id="live" hidden style="display:grid;gap:14px">
+    <div id="alerts" class="row"></div>
+    <div class="glass big enter">
+      <svg class="ring" id="ram-ring" viewBox="0 0 120 120" role="img" aria-label="Uso de RAM">
+        <circle class="track" cx="60" cy="60" r="50"/>
+        <circle class="val" id="ram-arc" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+        <text x="60" y="60" id="ram-pct">—</text>
+      </svg>
+      <dl class="kv">
+        <dt>RAM</dt><dd id="ram-used">—</dd>
+        <dt>Pressão</dt><dd id="pressure">—</dd>
+        <dt>CPU</dt><dd id="cpu">—</dd>
+        <dt>Temperatura</dt><dd id="temp">—</dd>
+      </dl>
+    </div>
+    <div class="glass bars enter" style="animation-delay:60ms">
+      <div class="bar"><span>Disco livre</span><div class="meter" id="disk-meter"><i></i></div><span id="disk">—</span></div>
+      <div class="bar"><span>Swap</span><div class="meter" id="swap-meter"><i></i></div><span id="swap">—</span></div>
+    </div>
+    <p class="note" id="temp-hint" hidden>Para ver °C, instale o sensor no Terminal: <code>brew tap narugit/tap &amp;&amp; brew install narugit/tap/smctemp</code></p>
+    <div class="row">
+      <button id="scan-btn" type="button">Varrer agora</button>
+      <span class="note" id="scan-status"></span>
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <h2 id="scan-title"></h2>
+    <div class="glass list stagger" id="groups"></div>
+    <div class="row" style="margin-top:12px">
+      <button id="clean-btn" type="button">Limpar selecionados</button>
+      <span class="note" id="clean-status"></span>
+    </div>
+    <div id="confirm" hidden style="margin-top:12px"></div>
+    <h2 style="margin-top:18px">Apps abertos</h2>
+    <div class="glass list stagger" id="apps"></div>
+    <p class="note" style="margin-top:8px">Fechar pede para o app sair como o ⌘Q: ele ainda pergunta se quer salvar.</p>
+  </section>
+
+  <p class="note" id="error" hidden></p>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
