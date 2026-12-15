@@ -36,12 +36,11 @@ html.native body{background:transparent}
 html.widget header{app-region:no-drag;-webkit-app-region:no-drag;padding-top:16px}
 html.widget main{padding-bottom:16px}
 .orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.orbs i{position:absolute;width:62vmax;height:62vmax;border-radius:50%;filter:blur(60px);opacity:1;animation:drift 26s var(--smooth) infinite alternate}
+.orbs i{position:absolute;width:62vmax;height:62vmax;border-radius:50%;filter:blur(60px);opacity:1;}
 .orbs i:nth-child(1){background:var(--mist);left:-28vmax;top:-30vmax}
 .orbs i:nth-child(2){background:var(--mist);right:-30vmax;top:10vmax;animation-delay:-9s}
 .orbs i:nth-child(3){background:var(--mist);left:5vmax;bottom:-40vmax;animation-delay:-17s}
-html.native .orbs i{opacity:.6}
-@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.12)}}
+html.native .orbs{display:none}
 
 header{app-region:drag;-webkit-app-region:drag;padding:40px 18px 10px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 h1{font:700 26px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
@@ -51,17 +50,16 @@ main{padding:0 14px 26px;display:grid;gap:14px}
 .note code{font:12px ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}
 
 /* Vidro: base translúcida + desfoque + borda especular + brilho interno. */
-.glass{position:relative;background:linear-gradient(160deg,var(--glass-hi),var(--glass) 55%);-webkit-backdrop-filter:blur(28px) saturate(185%);backdrop-filter:blur(28px) saturate(185%);border-radius:24px;box-shadow:0 1px 0 0 var(--edge) inset,0 -1px 0 0 var(--edge-lo) inset,0 10px 30px -8px var(--shade),0 2px 6px -2px var(--shade);isolation:isolate}
+.glass{position:relative;background:linear-gradient(160deg,var(--glass-hi),var(--glass) 55%);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-radius:24px;box-shadow:0 1px 0 0 var(--edge) inset,0 -1px 0 0 var(--edge-lo) inset,0 10px 30px -8px var(--shade),0 2px 6px -2px var(--shade);isolation:isolate}
 .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,var(--edge),transparent 40%,transparent 60%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-.glass::after{content:"";position:absolute;inset:0 0 55% 0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent);opacity:.55;pointer-events:none;mix-blend-mode:soft-light}
+.glass::after{content:"";position:absolute;inset:0 0 55% 0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.28),transparent);opacity:.55;pointer-events:none;}
 
 .big{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding:16px}
 .ring{width:118px;height:118px;overflow:visible}
 .ring circle{fill:none;stroke-width:13}
 .ring .track{stroke:var(--track)}
 .ring .val{stroke:var(--ink);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1.1s var(--smooth)}
-.ring.warn .val{animation:breathe 1.8s ease-in-out infinite}
-@keyframes breathe{50%{opacity:.45}}
+.ring.warn .val{stroke-dasharray:6 4}
 .ring text{font:700 24px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;fill:var(--ink);text-anchor:middle;dominant-baseline:central;letter-spacing:-.02em}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:14px;margin:0}
 .kv dt{color:var(--soft)}.kv dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
@@ -71,17 +69,16 @@ main{padding:0 14px 26px;display:grid;gap:14px}
 .bar span:first-child{color:var(--soft)}.bar span:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .meter{height:10px;border-radius:99px;background:var(--track);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.08) inset}
 .meter i{display:block;height:100%;border-radius:inherit;background:var(--ink);width:0;transition:width 1s var(--smooth)}
-.meter.warn i{animation:breathe 1.8s ease-in-out infinite}
+.meter.warn i{background:repeating-linear-gradient(135deg,var(--ink) 0 6px,transparent 6px 9px)}
 
 .alert{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--on-ink);border-radius:99px;padding:6px 14px;font-weight:600;font-size:13px;box-shadow:0 6px 18px -8px var(--shade);animation:pop .5s var(--spring) both}
-.alert::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--on-ink);animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.35;transform:scale(.7)}}
+.alert::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--on-ink)}
 @keyframes pop{from{opacity:0;transform:scale(.85) translateY(-4px)}}
 
 button{font:600 15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;min-height:44px;padding:0 20px;border-radius:99px;border:0;cursor:pointer;color:var(--on-ink);background:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 8px 20px -10px var(--shade);transition:transform .45s var(--spring),box-shadow .3s,filter .2s,opacity .2s;-webkit-tap-highlight-color:transparent}
 button:hover:not(:disabled){transform:translateY(-1px) scale(1.02);opacity:.9}
 button:active:not(:disabled){transform:scale(.94);transition-duration:.12s}
-button.ghost{color:var(--ink);background:var(--glass-hi);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:0 1px 0 var(--edge) inset,0 4px 12px -6px var(--shade)}
+button.ghost{color:var(--ink);background:var(--glass-hi);box-shadow:0 1px 0 var(--edge) inset,0 4px 12px -6px var(--shade)}
 button.small{min-height:32px;padding:0 12px;font-size:13px}
 button:disabled{opacity:.45;cursor:default}
 button.busy{position:relative;overflow:hidden}

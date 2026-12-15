@@ -56,3 +56,11 @@ test("parseDf lê total e livre", () => {
 test("parseMemSize lê bytes", () => {
   assert.equal(parseMemSize(fixture("memsize.txt")), 8 * 2 ** 30);
 });
+
+test("parseIostatCpu usa a última linha e devolve % ocupado", async () => {
+  const { parseIostatCpu } = await import("../js/parse.js");
+  assert.equal(parseIostatCpu("      cpu    load average\n us sy id   1m   5m   15m\n  9  6 85  7.92 27.40 21.19\n 30 23 46  7.92 27.40 21.19\n"), 54);
+  const real = parseIostatCpu(fixture("iostat.txt"));
+  assert.ok(real >= 0 && real <= 100);
+  assert.throws(() => parseIostatCpu("lixo"));
+});

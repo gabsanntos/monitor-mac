@@ -13,7 +13,7 @@ export const THRESHOLDS = {
 
 export const INTERVALS = {
   visibleMs: 5000,
-  hiddenMs: 30000,
+  hiddenMs: 60000,
   alertCooldownMs: 30 * 60 * 1000,
 };
 

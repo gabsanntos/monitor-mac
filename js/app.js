@@ -79,7 +79,8 @@ async function tick() {
     const s = await sample(desktop);
     lastSample = s;
     const active = activeAlerts(s);
-    renderSample(s, active);
+    // Painel fechado: só barra de menus e alertas, sem redesenhar a página.
+    if (document.visibilityState === "visible") renderSample(s, active);
     const r = alertsToSend(active, lastSent, Date.now());
     lastSent = r.lastSent;
     if (notifyOn) for (const c of r.send) desktop.notification.show({ body: alertMessage(c, s) }).catch(() => {});

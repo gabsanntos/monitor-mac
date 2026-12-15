@@ -10,6 +10,7 @@ function fake({ smctempMissing = false, swapRejects = null, rmRejects = {}, tras
   const calls = { exec: [], rm: [], trash: [] };
   const outputs = [
     ["top ", fixture("top.txt")],
+    ["iostat ", "      cpu    load average\n us sy id   1m   5m   15m\n  9  6 85  7.92 27.40 21.19\n 30 23 46  7.92 27.40 21.19\n"],
     ["vm_stat", fixture("vm_stat.txt")],
     ["sysctl -n hw.memsize", fixture("memsize.txt")],
     ["sysctl -n kern.memorystatus_vm_pressure_level", "2\n"],
@@ -195,4 +196,11 @@ test("createLoop: pedido durante um ciclo não abre segundo laço", async () => 
   assert.equal(maxRunning, 1);
   assert.equal(runs, 2); // o ciclo atual + um extra pedido durante ele
   assert.equal(timers.length, 1); // um só agendamento pendente
+});
+
+test("sample: CPU vem do iostat, sem rodar top", async () => {
+  const { desktop, calls } = fake();
+  const s = await sample(desktop);
+  assert.ok(!calls.exec.some((c) => c.startsWith("top ")), "não deve chamar top");
+  assert.equal(s.cpuPct, 54);
 });

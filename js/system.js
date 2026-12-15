@@ -2,7 +2,7 @@
 // parâmetro para poder ser testada com um falso.
 import { CACHE_ROOTS, DOWNLOADS, DU_CONCURRENCY } from "./config.js";
 import {
-  parseCpu, parseVmStat, parseMemSize, parseSwap, parsePressure, parseDf,
+  parseIostatCpu, parseVmStat, parseMemSize, parseSwap, parsePressure, parseDf,
   parseSmctemp, parseTherm, parseDu, parsePsApps, parseLsappinfo,
 } from "./parse.js";
 import { buildGroups, isProtected } from "./rules.js";
@@ -25,7 +25,7 @@ const value = (settled, parse) => {
 
 export async function sample(desktop) {
   const cmds = [
-    "top -l 2 -n 0 -s 1",
+    "iostat -n 0 -c 2 -w 1",
     "vm_stat",
     "sysctl -n hw.memsize",
     "sysctl vm.swapusage",
@@ -38,7 +38,7 @@ export async function sample(desktop) {
     await Promise.allSettled(cmds.map((c) => run(desktop, c)));
   const vmStat = value(vm, parseVmStat);
   return {
-    cpuPct: value(top, parseCpu),
+    cpuPct: value(top, parseIostatCpu),
     memUsedB: vmStat ? vmStat.activeB + vmStat.wiredB + vmStat.compressedB : null,
     memTotalB: value(mem, parseMemSize),
     swap: value(swap, parseSwap),

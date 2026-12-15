@@ -10,6 +10,15 @@ export function parseCpu(topOut) {
   return round1(100 - Number(idle[1]));
 }
 
+// iostat -n 0 -c 2 -w 1: a última linha é a amostra do último segundo
+// (a primeira é a média desde o boot). Colunas: us sy id ...
+export function parseIostatCpu(out) {
+  const rows = out.split("\n").map((l) => l.trim().split(/\s+/)).filter((c) => c.length >= 3 && /^\d+$/.test(c[2]));
+  const last = rows.at(-1);
+  if (!last) throw new Error("parseIostatCpu: formato inesperado");
+  return round1(100 - Number(last[2]));
+}
+
 export function parseVmStat(out) {
   const size = out.match(/page size of (\d+) bytes/);
   if (!size) throw new Error("parseVmStat: page size ausente");
